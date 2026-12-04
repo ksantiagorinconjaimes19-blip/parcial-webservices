@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Directorio de Productos | Web Services</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen">
+  <!-- Barra superior institucional -->
+  <header class="bg-gradient-to-r from-[#083B78] to-[#0A57A7] text-white border-b border-blue-800 shadow-sm">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-7 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-blue-200 mb-2">UTS · Web Services</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Sistema de consulta de productos</h1>
+        <p class="text-sm text-blue-100 mt-2">Arquitectura REST + Docker + MongoDB Atlas (BD: comercial_db)</p>
+      </div>
+      <div class="bg-white/10 px-5 py-3 rounded-xl border border-white/25 text-xs">
+        <span class="font-semibold text-blue-100 uppercase tracking-wide block mb-1">ID Contenedor Activo:</span>
+        <span id="container-id" class="font-mono font-bold break-all">Cargando...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-5 sm:px-8 py-8">
+    <!-- Directorio en vivo: solo lectura -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 sm:p-6 border-b border-slate-200">
+        <div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <h2 class="text-xl font-bold text-[#0A57A7]">Productos registrados</h2>
+            <span id="contador" class="bg-blue-50 text-blue-800 rounded-full px-3 py-1 text-xs font-semibold">0</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-2">Sincronización automática cada 4 segundos con MongoDB Atlas</p>
+        </div>
+        <div class="relative w-full sm:w-72">
+          <svg aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input type="search" id="buscador" aria-label="Filtrar productos" placeholder="Filtrar por nombre o ID..."
+            class="border border-slate-300 pl-10 pr-3 py-2.5 text-sm w-full rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-[#0A57A7]" />
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wide text-xs">
+              <th scope="col" class="py-4 px-5 font-semibold">_id</th>
+              <th scope="col" class="py-4 px-5 font-semibold">Nombre</th>
+              <th scope="col" class="py-4 px-5 font-semibold">Categoría</th>
+              <th scope="col" class="py-4 px-5 font-semibold text-right whitespace-nowrap">Precio (COP)</th>
+              <th scope="col" class="py-4 px-5 font-semibold text-right">Stock</th>
+              <th scope="col" class="py-4 px-5 font-semibold">Proveedor</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-cuerpo" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="6" class="py-10 text-center text-slate-500">Cargando registros desde Atlas...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let registrosCache = [];
+    let errorConsulta = false;
+
+    async function cargarEstadoContenedor() {
+      try {
+        const res = await fetch('/api/estado');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        document.getElementById('container-id').textContent = data.contenedorId;
+      } catch {
+        document.getElementById('container-id').textContent = 'DESCONECTADO';
+      }
+    }
+
+    function renderizarTabla(datos) {
+      const tbody = document.getElementById('tabla-cuerpo');
+      document.getElementById('contador').textContent = datos.length;
+      tbody.replaceChildren();
+
+      if (errorConsulta || datos.length === 0) {
+        const fila = tbody.insertRow();
+        const celda = fila.insertCell();
+        celda.colSpan = 6;
+        celda.className = errorConsulta ? 'py-10 text-center text-red-700 bg-red-50' : 'py-10 text-center text-slate-500';
+        celda.textContent = errorConsulta ? 'Error al consultar la base de datos. Revisa la conexión.' : 'No hay productos para mostrar.';
+        return;
+      }
+
+      datos.forEach(prod => {
+        const fila = tbody.insertRow();
+        fila.className = 'even:bg-slate-50/60 hover:bg-blue-50/70 transition-colors';
+        const valores = [prod._id, prod.nombre, prod.categoria, prod.precio, prod.stock, prod.proveedor];
+        const estilos = [
+          'font-mono text-xs text-slate-500',
+          'font-semibold text-slate-900 min-w-[160px]',
+          'text-[#0A57A7]',
+          'text-right font-medium tabular-nums whitespace-nowrap',
+          'text-right tabular-nums',
+          'text-slate-600 min-w-[140px]'
+        ];
+        valores.forEach((valor, i) => {
+          const celda = fila.insertCell();
+          celda.className = 'py-3.5 px-5 ' + estilos[i];
+          celda.textContent = i === 3 && typeof valor === 'number'
+            ? valor.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2 })
+            : String(valor ?? '—');
+        });
+      });
+    }
+
+    async function cargarProductos() {
+      try {
+        const res = await fetch('/api/productos', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        registrosCache = await res.json();
+        errorConsulta = false;
+        aplicarFiltro();
+      } catch (e) {
+        console.error('Error cargando productos:', e);
+        errorConsulta = true;
+        renderizarTabla([]);
+      }
+    }
+
+    function aplicarFiltro() {
+      const termino = document.getElementById('buscador').value.toLowerCase();
+      const filtrados = registrosCache.filter(e =>
+        String(e.nombre ?? '').toLowerCase().includes(termino) ||
+        String(e._id ?? '').toLowerCase().includes(termino)
+      );
+      renderizarTabla(errorConsulta ? [] : filtrados);
+    }
+
+    document.getElementById('buscador').addEventListener('input', aplicarFiltro);
+
+    cargarEstadoContenedor();
+    cargarProductos();
+    setInterval(cargarProductos, 4000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+GITHUB CODESPACES
+
+1) Crear el archivo .env y escribir la URI del PDF del parcial:
+MONGODB_URI=PEGA_AQUI_LA_URI_DEL_PDF
+
+2) npm install
+3) npm start
+4) Abrir el puerto 3000 en la pestaña Ports.
+
+DOCKER (practica original adaptada)
+
+1) docker build -t web-productos:1.0 .
+
+2) docker run -d --name app-clase -p 3000:3000 --env-file .env web-productos:1.0
+
+3) docker logs app-clase
+
+4) docker rm -f app-clase
+docker run -d --name replica-1 -p 3000:3000 --env-file .env web-productos:1.0
+docker run -d --name replica-2 -p 3001:3000 --env-file .env web-productos:1.0

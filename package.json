@@ -1,0 +1,13 @@
+{
+  "name": "uts-webservices-productos",
+  "version": "1.0.0",
+  "description": "Servicio web REST contenerizado conectado a MongoDB Atlas",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongodb": "^6.5.0"
+  }
+}
